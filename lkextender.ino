@@ -36,7 +36,7 @@
 
 #define ENCODER_PROCESS_WAIT_MILLIS ((Millis)2)
 
-#define BUTTON_PROCESS_MILLIS      ((Millis)2)
+#define BUTTON_PROCESS_WAIT_MILLIS ((Millis)2)
 #define BUTTON_STABLE_LEVEL_MILLIS ((Millis)10)
 #define BUTTON_HOLD_MILLIS         ((Millis)2000)
 #define BUTTON_DBL_CLICK_MILLIS    ((Millis)150)
@@ -761,6 +761,38 @@ static void ADCPedProcess(uint16_t adcValue)
 }
 
 //**************************************************************************************************
+// Process ADC
+//**************************************************************************************************
+static inline void ADCProcess(void)
+{
+    const uint16_t adcValue = ADCGetValue();
+
+    if (adcValue == ADC_NO_VALUE) {
+        return;
+    }
+
+    const uint8_t adcChan = ADCGetChannel();
+
+    if (adcChan == ADC_CHANNEL_PED) {
+        ADCPedProcess(adcValue);
+        ADCStart(ADC_CHANNEL_MW);
+
+        return;
+    }
+
+    ADCMWProcess(adcValue);
+
+    gADCCounter++;
+
+    if (gADCCounter < 16) {
+        ADCStart(ADC_CHANNEL_MW);
+    } else {
+        ADCStart(ADC_CHANNEL_PED);
+        gADCCounter = 0;
+    }
+}
+
+//**************************************************************************************************
 // Process encoder
 //**************************************************************************************************
 static inline void EncoderProcess(const Millis nowMillis)
@@ -1028,38 +1060,6 @@ static inline void MIDIProcess(const Millis nowMillis)
 }
 
 //**************************************************************************************************
-// Process ADC
-//**************************************************************************************************
-static inline void ADCProcess(void)
-{
-    const uint16_t adcValue = ADCGetValue();
-
-    if (adcValue == ADC_NO_VALUE) {
-        return;
-    }
-
-    const uint8_t adcChan = ADCGetChannel();
-
-    if (adcChan == ADC_CHANNEL_PED) {
-        ADCPedProcess(adcValue);
-        ADCStart(ADC_CHANNEL_MW);
-
-        return;
-    }
-
-    ADCMWProcess(adcValue);
-
-    gADCCounter++;
-
-    if (gADCCounter < 16) {
-        ADCStart(ADC_CHANNEL_MW);
-    } else {
-        ADCStart(ADC_CHANNEL_PED);
-        gADCCounter = 0;
-    }
-}
-
-//**************************************************************************************************
 // ISR for priority context 0
 //**************************************************************************************************
 ISR(PRIORITY_CONTEXT0_INT_VECT)
@@ -1091,7 +1091,7 @@ ISR(PRIORITY_CONTEXT0_INT_VECT)
 
     ADCProcess();
 
-    if (ElapsedMillis(gButtonPrevProcessMillis, nowMillis) >= BUTTON_PROCESS_MILLIS) {
+    if (ElapsedMillis(gButtonPrevProcessMillis, nowMillis) >= BUTTON_PROCESS_WAIT_MILLIS) {
         ButtonProcess(nowMillis);
     }
 
@@ -1302,10 +1302,10 @@ static void UIGetButtonEvents(const bool     didEncoderChange,
 // Get UI events
 //**************************************************************************************************
 static void UIGetEvents(int8_t* const  retEncValue,
-                               uint8_t* const retButtonClickCount,
-                               uint8_t* const retButtonDblClickCount,
-                               bool* const    retIsButtonDown,
-                               bool* const    retDidButtonHold)
+                        uint8_t* const retButtonClickCount,
+                        uint8_t* const retButtonDblClickCount,
+                        bool* const    retIsButtonDown,
+                        bool* const    retDidButtonHold)
 {
     UIGetEncoderEvents(retEncValue);
 
