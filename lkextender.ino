@@ -41,7 +41,6 @@
 #define BUTTON_HOLD_MILLIS         ((Millis)2000)
 #define BUTTON_DBL_CLICK_MILLIS    ((Millis)150)
 
-// #define PRIORITY_CONTEXT0_PERIOD_USEC 250
 #define PRIORITY_CONTEXT0_PERIOD_USEC 100
 #define PRIORITY_CONTEXT0_INT_VECT    TIMER1_OVF_vect
 
@@ -327,14 +326,14 @@ static void CreateIsMIDINoteBlackKeyLUT(void)
         gIsMIDINoteBlackKeyLUT[i + 10] = true;
         gIsMIDINoteBlackKeyLUT[i + 11] = false;
     }
-    gIsMIDINoteBlackKeyLUT[120]  = false;
-    gIsMIDINoteBlackKeyLUT[121]  = true;
-    gIsMIDINoteBlackKeyLUT[122]  = false;
-    gIsMIDINoteBlackKeyLUT[123]  = true;
-    gIsMIDINoteBlackKeyLUT[124]  = false;
-    gIsMIDINoteBlackKeyLUT[125]  = false;
-    gIsMIDINoteBlackKeyLUT[126]  = true;
-    gIsMIDINoteBlackKeyLUT[127]  = false;
+    gIsMIDINoteBlackKeyLUT[120] = false;
+    gIsMIDINoteBlackKeyLUT[121] = true;
+    gIsMIDINoteBlackKeyLUT[122] = false;
+    gIsMIDINoteBlackKeyLUT[123] = true;
+    gIsMIDINoteBlackKeyLUT[124] = false;
+    gIsMIDINoteBlackKeyLUT[125] = false;
+    gIsMIDINoteBlackKeyLUT[126] = true;
+    gIsMIDINoteBlackKeyLUT[127] = false;
 }
 
 //**************************************************************************************************
@@ -511,11 +510,11 @@ static inline uint8_t ADCPedScaleToMIDI(const uint16_t value)
 
 //**************************************************************************************************
 // Setup priority context 0 (uses Timer1 overflow interrupt)
+//
+// Note that under normal circumstances, interrupts should probably be disabled before calling this
 //**************************************************************************************************
 static inline void PriorityContext0Init(void)
 {
-    noInterrupts();
-    
     // Mask off the Timer1 overflow interrupt
     TIMSK1 = 0x00;
 
@@ -537,8 +536,6 @@ static inline void PriorityContext0Init(void)
     // Set output compare to maximum
     OCR1A = 0xFFFF;
     OCR1B = 0xFFFF;
-
-    interrupts();
 }
 
 //**************************************************************************************************
@@ -1155,6 +1152,8 @@ static void StorePresetIndex(const uint8_t index)
 
 //**************************************************************************************************
 // Store all parameters
+//
+// Note that under normal circumstances, interrupts should probably be disabled before calling this
 //**************************************************************************************************
 static void StoreAll(const uint8_t presetIndex)
 {
