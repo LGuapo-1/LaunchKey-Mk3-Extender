@@ -231,7 +231,7 @@ const UIParamPage gUIParamPages[gUIParamPageCount] = {
   { &gADCPedValue,                      0, 127, 0, false, false, false, "Exp Pedal Mon"   },
   { &gCalibrationScalePed,              0, 200, 0, true,  true,  true,  "Cal Ped Scale"   },
   { &gCalibrationOffsetPed,             0, 200, 0, true,  true,  true,  "Cal Ped Offset"  },
-  { &gMIDIShouldProcessVelocity,        0, 1,   0, true,  false, false, "Velocity"        },
+  { &gMIDIShouldProcessVelocity,        0, 1,   0, true,  false, false, "Velocity Proc"   },
   { &gMIDIVelocityProcessChan,          0, 15,  1, true,  false, false, "Velocity Chan"   },
   { &gMIDIVelocityLowThresh,            1, 127, 0, true,  true,  false, "Velocity Min"    },
   { &gMIDIVelocityCompThresh,           1, 127, 0, true,  true,  false, "Vel Comp Thrsh"  },
@@ -1658,9 +1658,49 @@ static void UIDisplayParamLabel(const bool shouldForceUpdate)
 }
 
 //**************************************************************************************************
+// Display parameter value center justified
+//**************************************************************************************************
+static void UIDisplayCenteredParamValue(const char* const str, const uint8_t y)
+{
+    uint8_t len;
+    for (len = 0; len < 8; len++) {
+        if (str[len] == 0) {
+            break;
+        }
+    }
+
+    const char* const emptySpaceStr = "        ";
+
+    if (len == 0) {
+        gDisplay.drawString(0, y, emptySpaceStr);
+    } else if (len == 8) {
+        gDisplay.drawString(0, y, str);
+    }
+
+    const uint8_t     x                   = 7 - (len - 1);
+    const uint8_t     emptySpaceCount     = 8 - len;
+    const uint8_t     halfEmptySpaceCount = emptySpaceCount >> 1;
+    const uint8_t     halfEmptySpaceOffs  = 8 - halfEmptySpaceCount;
+    const bool        doNeedHalfSpace     = len & 1;
+    const char* const halfEmptySpaceStr   = emptySpaceStr + halfEmptySpaceOffs;
+
+    gDisplay.drawString(0, y, halfEmptySpaceStr);
+    if (doNeedHalfSpace) {
+        gDisplay.drawString(x - 2, y, " ");
+    }
+
+    gDisplay.drawString(x, y, str);
+
+    gDisplay.drawString(halfEmptySpaceOffs * 2, y, halfEmptySpaceStr);
+    if (doNeedHalfSpace) {
+        gDisplay.drawString(x + (len << 1), y, " ");
+    }
+}
+
+//**************************************************************************************************
 // Display parameter value for velocity compression ratio
 //**************************************************************************************************
-static void UIDisplayParamValueVelocityCompRatioIndex()
+static void UIDisplayParamValueVelocityCompRatioIndex(void)
 {
     const uint16_t indexU16            = (uint16_t)gMIDIVelocityCompRaioIndex;
     const uint16_t ratioNumTimes100U16 = ((gMIDIVelocityCompRaioIndex + 4) * 100) >> 2;
@@ -1692,7 +1732,6 @@ static void UIDisplayParamValueVelocityCompRatioIndex()
     if (fracDigitCount == 0) {
         gStrBuffer[wholeDigitCount]     = ':';
         gStrBuffer[wholeDigitCount + 1] = '1';
-        len                             = wholeDigitCount + 2;
     } else {
         uint8_t offs = 0;
 
@@ -1707,13 +1746,9 @@ static void UIDisplayParamValueVelocityCompRatioIndex()
         gStrBuffer[wholeDigitCount]            = '.';
         gStrBuffer[wholeDigitCount + offs + 0] = ':';
         gStrBuffer[wholeDigitCount + offs + 1] = '1';
-        len                                    = wholeDigitCount + offs + 2;
     }
 
-    gDisplay.drawString(0, UI_LINE_OFFSET + 3, gStrBuffer);
-
-    memcpy(gStrBuffer, "        ", 9);
-    gDisplay.drawString(len * 2, UI_LINE_OFFSET + 3, gStrBuffer + len);
+    UIDisplayCenteredParamValue(gStrBuffer, UI_LINE_OFFSET + 3);
 }
 
 //**************************************************************************************************
@@ -1853,9 +1888,9 @@ static void UIDisplayParamValue(const uint8_t newParamValue, const bool shouldFo
     if ((uiParamPage->valueMin == 0) && (uiParamPage->valueMax == 1))
     {
         if (newDisplayValue) {
-            gDisplay.drawString(0, UI_LINE_OFFSET + 3, "On ");
+            UIDisplayCenteredParamValue("On", UI_LINE_OFFSET + 3);
         } else {
-            gDisplay.drawString(0, UI_LINE_OFFSET + 3, "Off");
+            UIDisplayCenteredParamValue("Off", UI_LINE_OFFSET + 3);
         }
 
         return;
@@ -1863,15 +1898,7 @@ static void UIDisplayParamValue(const uint8_t newParamValue, const bool shouldFo
 
     memset(gStrBuffer, 0, sizeof(gStrBuffer));
     utoa(newDisplayValue, gStrBuffer, 10);
-
-    if (newDisplayValue < 100) {
-        gStrBuffer[2] = ' ';
-    }
-    if (newDisplayValue < 10) {
-        gStrBuffer[1] = ' ';
-    }
-
-    gDisplay.drawString(0, UI_LINE_OFFSET + 3, gStrBuffer);
+    UIDisplayCenteredParamValue(gStrBuffer, UI_LINE_OFFSET + 3);
 }
 
 #if USE_TIMING_DEBUG
